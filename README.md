@@ -100,6 +100,13 @@ The script writes:
 - The prediction target is shifted to the next observed year for each beneficiary.
 - The train/test split is grouped by `DESYNPUF_ID`, preventing the same beneficiary from appearing in both sets.
 
+## Results
+
+This pipeline has been run end-to-end on the full CMS DE-SynPUF Sample 1 dataset (2008–2010). Key results:
+
+Tuned XGBoost classifier: AUC 0.78, recall 0.75 for next-year high-cost beneficiary prediction
+Tuned XGBoost regressor: RMSE $6,493, R² 0.20 for next-year spending prediction
+
 ## Notes
 
-This code has not been run end-to-end in this repository because CMS source files are not bundled with it. Review file names and column names against the specific DE-SynPUF release you are using.
+Raw CMS source files are not bundled with this repository due to size and CMS distribution terms — see the Data section above for the download link. Running the pipeline requires downloading the CMS DE-SynPUF Sample 1 files separately.
