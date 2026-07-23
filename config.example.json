@@ -1,0 +1,18 @@
+{
+  "data_dir": "data/raw",
+  "processed_dir": "data/processed",
+  "output_dir": "outputs",
+  "beneficiary_files": {
+    "2008": "176541_DE1_0_2008_Beneficiary_Summary_File_Sample_1.zip",
+    "2009": "176600_DE1_0_2009_Beneficiary_Summary_File_Sample_1.zip",
+    "2010": "DE1_0_2010_Beneficiary_Summary_File_Sample_1.zip"
+  },
+  "inpatient_file": "inpatient_claims.zip",
+  "inpatient_csv": "DE1_0_2008_to_2010_Inpatient_Claims_Sample_1.csv",
+  "outpatient_file": "176616_DE1_0_2008_to_2010_Outpatient_Claims_Sample_1.zip",
+  "carrier_file_a": "DE1_0_2008_to_2010_Carrier_Claims_Sample_1A.zip",
+  "carrier_file_b": "DE1_0_2008_to_2010_Carrier_Claims_Sample_1B.zip",
+  "random_state": 42,
+  "test_size": 0.2,
+  "high_cost_quantile": 0.9
+}
