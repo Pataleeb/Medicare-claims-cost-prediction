@@ -15,8 +15,8 @@ from sklearn.metrics import (
     classification_report,
     mean_squared_error,
     r2_score,
-    roc_auc_score,
-)
+    roc_auc_score,)
+
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit, RandomizedSearchCV
 from xgboost import XGBClassifier
 
@@ -34,8 +34,7 @@ CHRONIC_COLS = [
     "SP_ISCHMCHT",
     "SP_OSTEOPRS",
     "SP_RA_OA",
-    "SP_STRKETIA",
-]
+    "SP_STRKETIA",]
 
 FEATURE_COLS = [
     "age",
@@ -53,14 +52,12 @@ FEATURE_COLS = [
     "total_carrier_spend",
     "number_of_carrier_claims",
     "total_spend",
-    "high_cost",
-]
+    "high_cost",]
 
 CATEGORICAL_COLS = [
     "BENE_SEX_IDENT_CD",
     "BENE_RACE_CD",
-    "SP_STATE_CODE",
-]
+    "SP_STATE_CODE",]
 
 
 def load_config(path: Path) -> dict[str, Any]:
@@ -123,8 +120,7 @@ def load_beneficiary_panel(
             "BENE_SEX_IDENT_CD",
             "BENE_RACE_CD",
             "SP_STATE_CODE",
-            *CHRONIC_COLS,
-        ]
+            *CHRONIC_COLS,]
         validate_columns(df, required, f"Beneficiary summary {year}")
 
         for column in CHRONIC_COLS:
@@ -132,18 +128,15 @@ def load_beneficiary_panel(
 
         df["YEAR"] = year
         df["BENE_ESRD_IND"] = (
-            df["BENE_ESRD_IND"].astype("string").str.upper().eq("Y").astype(int)
-        )
+            df["BENE_ESRD_IND"].astype("string").str.upper().eq("Y").astype(int))
         df["BENE_BIRTH_DT"] = pd.to_datetime(
             df["BENE_BIRTH_DT"].astype("Int64").astype(str),
             format="%Y%m%d",
-            errors="coerce",
-        )
+            errors="coerce",)
         df["BENE_DEATH_DT"] = pd.to_datetime(
             df["BENE_DEATH_DT"].astype("Int64").astype(str),
             format="%Y%m%d",
-            errors="coerce",
-        )
+            errors="coerce",)
 
         reference_date = pd.to_datetime(df["YEAR"].astype(str) + "-01-01")
         df["age"] = (
@@ -153,10 +146,7 @@ def load_beneficiary_panel(
                 (reference_date.dt.month < df["BENE_BIRTH_DT"].dt.month)
                 | (
                     (reference_date.dt.month == df["BENE_BIRTH_DT"].dt.month)
-                    & (reference_date.dt.day < df["BENE_BIRTH_DT"].dt.day)
-                )
-            ).astype(int)
-        )
+                    & (reference_date.dt.day < df["BENE_BIRTH_DT"].dt.day))).astype(int))
         df["chron_sum"] = df[CHRONIC_COLS].sum(axis=1, min_count=1)
 
         yearly_frames.append(df)
@@ -174,20 +164,17 @@ def aggregate_inpatient(data_dir: Path, zip_name: str, csv_name: str) -> pd.Data
         "CLM_ID",
         "CLM_ADMSN_DT",
         "CLM_PMT_AMT",
-        "CLM_UTLZTN_DAY_CNT",
-    ]
+        "CLM_UTLZTN_DAY_CNT",]
     validate_columns(df, required, "Inpatient claims")
 
     df["CLM_ADMSN_DT"] = pd.to_datetime(
         df["CLM_ADMSN_DT"].astype("Int64").astype(str),
         format="%Y%m%d",
-        errors="coerce",
-    )
+        errors="coerce",)
     df["YEAR"] = df["CLM_ADMSN_DT"].dt.year
     df["CLM_PMT_AMT"] = pd.to_numeric(df["CLM_PMT_AMT"], errors="coerce")
     df["CLM_UTLZTN_DAY_CNT"] = pd.to_numeric(
-        df["CLM_UTLZTN_DAY_CNT"], errors="coerce"
-    )
+        df["CLM_UTLZTN_DAY_CNT"], errors="coerce")
 
     df = df.loc[df["CLM_PMT_AMT"].ge(0) & df["YEAR"].notna()].copy()
 
@@ -196,10 +183,8 @@ def aggregate_inpatient(data_dir: Path, zip_name: str, csv_name: str) -> pd.Data
         .agg(
             total_inpatient_spend=("CLM_PMT_AMT", "sum"),
             number_of_admissions=("CLM_ID", "nunique"),
-            total_inpatient_days=("CLM_UTLZTN_DAY_CNT", "sum"),
-        )
-        .assign(YEAR=lambda frame: frame["YEAR"].astype(int))
-    )
+            total_inpatient_days=("CLM_UTLZTN_DAY_CNT", "sum"),)
+        .assign(YEAR=lambda frame: frame["YEAR"].astype(int)))
 
 
 def aggregate_outpatient(data_dir: Path, zip_name: str) -> pd.DataFrame:
@@ -210,8 +195,7 @@ def aggregate_outpatient(data_dir: Path, zip_name: str) -> pd.DataFrame:
     df["CLM_FROM_DT"] = pd.to_datetime(
         df["CLM_FROM_DT"].astype("Int64").astype(str),
         format="%Y%m%d",
-        errors="coerce",
-    )
+        errors="coerce",)
     df["YEAR"] = df["CLM_FROM_DT"].dt.year
     df["CLM_PMT_AMT"] = pd.to_numeric(df["CLM_PMT_AMT"], errors="coerce")
 
@@ -221,10 +205,8 @@ def aggregate_outpatient(data_dir: Path, zip_name: str) -> pd.DataFrame:
         df.groupby(["DESYNPUF_ID", "YEAR"], as_index=False)
         .agg(
             total_outpatient_spend=("CLM_PMT_AMT", "sum"),
-            total_outpatient_visits=("CLM_ID", "nunique"),
-        )
-        .assign(YEAR=lambda frame: frame["YEAR"].astype(int))
-    )
+            total_outpatient_visits=("CLM_ID", "nunique"),)
+        .assign(YEAR=lambda frame: frame["YEAR"].astype(int)))
 
 
 def prepare_carrier_claims(df: pd.DataFrame, source_name: str) -> pd.DataFrame:
@@ -235,8 +217,7 @@ def prepare_carrier_claims(df: pd.DataFrame, source_name: str) -> pd.DataFrame:
     df["CLM_FROM_DT"] = pd.to_datetime(
         df["CLM_FROM_DT"].astype("Int64").astype(str),
         format="%Y%m%d",
-        errors="coerce",
-    )
+        errors="coerce",)
     df["YEAR"] = df["CLM_FROM_DT"].dt.year
 
     df[payment_cols] = df[payment_cols].apply(pd.to_numeric, errors="coerce")
@@ -248,12 +229,10 @@ def prepare_carrier_claims(df: pd.DataFrame, source_name: str) -> pd.DataFrame:
 def aggregate_carrier(data_dir: Path, zip_a: str, zip_b: str) -> pd.DataFrame:
     df_a = prepare_carrier_claims(
         read_first_csv_from_zip(data_dir / zip_a),
-        "Carrier claims A",
-    )
+        "Carrier claims A",)
     df_b = prepare_carrier_claims(
         read_first_csv_from_zip(data_dir / zip_b),
-        "Carrier claims B",
-    )
+        "Carrier claims B",)
 
     combined = pd.concat([df_a, df_b], ignore_index=True)
 
@@ -261,10 +240,8 @@ def aggregate_carrier(data_dir: Path, zip_a: str, zip_b: str) -> pd.DataFrame:
         combined.groupby(["DESYNPUF_ID", "YEAR"], as_index=False)
         .agg(
             total_carrier_spend=("total_amount", "sum"),
-            number_of_carrier_claims=("CLM_ID", "nunique"),
-        )
-        .assign(YEAR=lambda frame: frame["YEAR"].astype(int))
-    )
+            number_of_carrier_claims=("CLM_ID", "nunique"),)
+        .assign(YEAR=lambda frame: frame["YEAR"].astype(int)) )
 
 
 def build_master_panel(
@@ -275,14 +252,11 @@ def build_master_panel(
     high_cost_quantile: float,
 ) -> pd.DataFrame:
     master = beneficiary_panel.merge(
-        inpatient, on=["DESYNPUF_ID", "YEAR"], how="left"
-    )
+        inpatient, on=["DESYNPUF_ID", "YEAR"], how="left")
     master = master.merge(
-        outpatient, on=["DESYNPUF_ID", "YEAR"], how="left"
-    )
+        outpatient, on=["DESYNPUF_ID", "YEAR"], how="left")
     master = master.merge(
-        carrier, on=["DESYNPUF_ID", "YEAR"], how="left"
-    )
+        carrier, on=["DESYNPUF_ID", "YEAR"], how="left")
 
     utilization_cols = [
         "total_inpatient_spend",
@@ -291,40 +265,33 @@ def build_master_panel(
         "total_outpatient_spend",
         "total_outpatient_visits",
         "total_carrier_spend",
-        "number_of_carrier_claims",
-    ]
+        "number_of_carrier_claims",]
     master[utilization_cols] = master[utilization_cols].fillna(0)
 
     spend_cols = [
         "total_inpatient_spend",
         "total_outpatient_spend",
-        "total_carrier_spend",
-    ]
+        "total_carrier_spend",]
     master["total_spend"] = master[spend_cols].sum(axis=1)
 
     master["year_threshold"] = master.groupby("YEAR")["total_spend"].transform(
-        lambda series: series.quantile(high_cost_quantile)
-    )
+        lambda series: series.quantile(high_cost_quantile))
     master["high_cost"] = (
-        master["total_spend"] > master["year_threshold"]
-    ).astype(int)
+        master["total_spend"] > master["year_threshold"]).astype(int)
 
     master = master.sort_values(["DESYNPUF_ID", "YEAR"]).reset_index(drop=True)
 
     next_year = master.groupby("DESYNPUF_ID")["YEAR"].shift(-1)
     master["next_year_total_spend"] = (
-        master.groupby("DESYNPUF_ID")["total_spend"].shift(-1)
-    )
+        master.groupby("DESYNPUF_ID")["total_spend"].shift(-1))
     master["next_year_high_cost"] = (
-        master.groupby("DESYNPUF_ID")["high_cost"].shift(-1)
-    )
+        master.groupby("DESYNPUF_ID")["high_cost"].shift(-1))
 
     # Keep only truly consecutive beneficiary-years.
     is_consecutive = next_year.eq(master["YEAR"] + 1)
     master.loc[
         ~is_consecutive,
-        ["next_year_total_spend", "next_year_high_cost"],
-    ] = np.nan
+        ["next_year_total_spend", "next_year_high_cost"],] = np.nan
 
     return master
 
@@ -345,11 +312,9 @@ def split_and_encode(
     splitter = GroupShuffleSplit(
         n_splits=1,
         test_size=test_size,
-        random_state=random_state,
-    )
+        random_state=random_state,)
     train_idx, test_idx = next(
-        splitter.split(model_data, groups=model_data["DESYNPUF_ID"])
-    )
+        splitter.split(model_data, groups=model_data["DESYNPUF_ID"]))
 
     train = model_data.iloc[train_idx].copy()
     test = model_data.iloc[test_idx].copy()
@@ -365,20 +330,17 @@ def split_and_encode(
         X_train,
         columns=CATEGORICAL_COLS,
         drop_first=True,
-        dtype=float,
-    )
+        dtype=float,)
     X_test = pd.get_dummies(
         X_test,
         columns=CATEGORICAL_COLS,
         drop_first=True,
-        dtype=float,
-    )
+        dtype=float,)
     X_train, X_test = X_train.align(
         X_test,
         join="left",
         axis=1,
-        fill_value=0,
-    )
+        fill_value=0,)
 
     medians = X_train.median(numeric_only=True)
     X_train = X_train.fillna(medians).fillna(0)
@@ -391,8 +353,7 @@ def split_and_encode(
         test["next_year_total_spend"],
         train["next_year_high_cost"].astype(int),
         test["next_year_high_cost"].astype(int),
-        train["DESYNPUF_ID"].reset_index(drop=True),
-    )
+        train["DESYNPUF_ID"].reset_index(drop=True),)
 
 
 def fit_models(
@@ -414,8 +375,7 @@ def fit_models(
 
     metrics["linear_regression"] = {
         "rmse": float(np.sqrt(mean_squared_error(y_test_reg, pred_reg))),
-        "r2": float(r2_score(y_test_reg, pred_reg)),
-    }
+        "r2": float(r2_score(y_test_reg, pred_reg)),}
 
     logistic = LogisticRegression(max_iter=2000, class_weight="balanced")
     logistic.fit(X_train, y_train_clf)
@@ -428,9 +388,7 @@ def fit_models(
             y_test_clf,
             logistic_pred,
             output_dict=True,
-            zero_division=0,
-        ),
-    }
+            zero_division=0,),}
 
     neg = int((y_train_clf == 0).sum())
     pos = int((y_train_clf == 1).sum())
@@ -447,8 +405,7 @@ def fit_models(
         scale_pos_weight=scale_pos_weight,
         random_state=random_state,
         eval_metric="logloss",
-        n_jobs=-1,
-    )
+        n_jobs=-1,)
     xgb.fit(X_train, y_train_clf)
     xgb_prob = xgb.predict_proba(X_test)[:, 1]
     xgb_pred = xgb.predict(X_test)
@@ -459,9 +416,7 @@ def fit_models(
             y_test_clf,
             xgb_pred,
             output_dict=True,
-            zero_division=0,
-        ),
-    }
+            zero_division=0,),}
 
     if not skip_tuning:
         param_dist = {
@@ -470,16 +425,14 @@ def fit_models(
             "learning_rate": uniform(0.01, 0.19),
             "subsample": uniform(0.6, 0.4),
             "colsample_bytree": uniform(0.6, 0.4),
-            "min_child_weight": randint(1, 10),
-        }
+            "min_child_weight": randint(1, 10),}
 
         group_kfold = GroupKFold(n_splits=5)
         base = XGBClassifier(
             scale_pos_weight=scale_pos_weight,
             random_state=random_state,
             eval_metric="logloss",
-            n_jobs=-1,
-        )
+            n_jobs=-1,)
 
         search = RandomizedSearchCV(
             estimator=base,
@@ -489,8 +442,7 @@ def fit_models(
             cv=group_kfold,
             random_state=random_state,
             n_jobs=-1,
-            verbose=1,
-        )
+            verbose=1,)
         search.fit(X_train, y_train_clf, groups=groups)
 
         tuned = search.best_estimator_
@@ -505,34 +457,28 @@ def fit_models(
                 y_test_clf,
                 tuned_pred,
                 output_dict=True,
-                zero_division=0,
-            ),
-        }
+                zero_division=0,),}
 
     return metrics
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Build a CMS DE-SynPUF panel and predict next-year high-cost status."
-    )
+        description="Build a CMS DE-SynPUF panel and predict next-year high-cost status.")
     parser.add_argument(
         "--config",
         type=Path,
         default=Path("config.json"),
-        help="Path to the JSON configuration file.",
-    )
+        help="Path to the JSON configuration file.",)
     parser.add_argument(
         "--skip-tuning",
         action="store_true",
-        help="Skip randomized XGBoost hyperparameter tuning.",
-    )
+        help="Skip randomized XGBoost hyperparameter tuning.",)
     args = parser.parse_args()
 
     logging.basicConfig(
         level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(message)s",
-    )
+        format="%(asctime)s | %(levelname)s | %(message)s",)
 
     config_path = args.config.resolve()
     config = load_config(config_path)
@@ -546,34 +492,28 @@ def main() -> None:
 
     panel = load_beneficiary_panel(
         data_dir,
-        config["beneficiary_files"],
-    )
+        config["beneficiary_files"],)
     inpatient = aggregate_inpatient(
         data_dir,
         config["inpatient_file"],
-        config["inpatient_csv"],
-    )
+        config["inpatient_csv"],)
     outpatient = aggregate_outpatient(
         data_dir,
-        config["outpatient_file"],
-    )
+        config["outpatient_file"],)
     carrier = aggregate_carrier(
         data_dir,
         config["carrier_file_a"],
-        config["carrier_file_b"],
-    )
+        config["carrier_file_b"],)
 
     master = build_master_panel(
         panel,
         inpatient,
         outpatient,
         carrier,
-        float(config.get("high_cost_quantile", 0.90)),
-    )
+        float(config.get("high_cost_quantile", 0.90)),)
     master.to_csv(
         processed_dir / "beneficiary_year_panel.csv",
-        index=False,
-    )
+        index=False,)
 
     model_data = master.dropna(
         subset=["next_year_total_spend", "next_year_high_cost"]
@@ -590,12 +530,10 @@ def main() -> None:
         y_test_reg,
         y_train_clf,
         y_test_clf,
-        train_groups,
-    ) = split_and_encode(
+        train_groups,) = split_and_encode(
         model_data,
         float(config.get("test_size", 0.2)),
-        int(config.get("random_state", 42)),
-    )
+        int(config.get("random_state", 42)),)
 
     metrics = fit_models(
         X_train,
@@ -606,13 +544,12 @@ def main() -> None:
         y_test_clf,
         train_groups,
         int(config.get("random_state", 42)),
-        args.skip_tuning,
-    )
+        args.skip_tuning,)
 
     with (output_dir / "model_metrics.json").open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2)
 
-    LOGGER.info("Pipeline completed successfully.")
+    
     LOGGER.info("Processed data saved to %s", processed_dir)
     LOGGER.info("Metrics saved to %s", output_dir / "model_metrics.json")
 
